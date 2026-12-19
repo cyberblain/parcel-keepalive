@@ -1,0 +1,23 @@
+name: Keep parcel backend awake
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping parcel backend
+        run: |
+          code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 90 https://parcel-backend-icu5.onrender.com/ || echo "000")
+          echo "HTTP $code"
+          if [ "$code" = "000" ] || [ "$code" -ge 500 ]; then
+            sleep 45
+            code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 90 https://parcel-backend-icu5.onrender.com/ || echo "000")
+            echo "Retry HTTP $code"
+          fi
